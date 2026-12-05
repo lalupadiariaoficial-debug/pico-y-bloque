@@ -1,0 +1,10 @@
+*.jks
+android-firma/
+android/.gradle/
+android/app/build/
+android/app/src/main/assets/www/
+android/build/
+android/local.properties
+apk/
+apk/firma-pico-y-bloque.zip
+firma.properties
