@@ -1,4 +1,4 @@
-# Pico y Bloque
+# pico y Bloque
 
 Juego de minería y construcción en 2D, estilo pixel art, para navegador y Android.
 
