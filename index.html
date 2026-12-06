@@ -56,7 +56,8 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;background:#10131e;border:
 #gridHot{margin-top:10px}
 #recipes{display:flex;flex-direction:column;gap:4px;max-height:min(58vh,520px);overflow:auto;padding-right:4px}
 .rc{display:flex;gap:10px;align-items:center;text-align:start;padding:6px;background:#232838;border:2px solid #000;opacity:.55}
-.rc.ok{opacity:1;background:#2c3a2a;box-shadow:inset 2px 2px 0 #5fae3c55}.rc.ok:hover{background:#355034}
+.rc.ok{opacity:1;background:#2c3a2a;box-shadow:inset 2px 2px 0 #5fae3c55}
+.rt{flex:1;min-width:0}.rbtns{display:flex;flex-direction:column;gap:4px;flex:none}.rbtns button{min-width:84px;min-height:38px;padding:4px 10px;border:2px solid #000;background:#3f7f2a;box-shadow:inset 2px 2px 0 #8fd46a,inset -2px -2px 0 #24501a;font-weight:600;font-size:15px;text-shadow:1px 1px 0 #0008}.rbtns button.all{min-height:30px;font-size:12px;background:#2f5f22;box-shadow:inset 2px 2px 0 #6faa52,inset -2px -2px 0 #1c3c14}.rbtns button:hover{filter:brightness(1.12)}.rbtns button:active{filter:brightness(.85)}.rbtns button:disabled{background:#3a3f4e;box-shadow:inset 2px 2px 0 #565c70,inset -2px -2px 0 #22252f;color:#8a90a2;text-shadow:none;cursor:not-allowed}
 .rc .slot{width:42px;height:42px}
 .rt b{display:block;font-weight:600}.rt small{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--dim)}
 .rt small span{display:inline-flex;align-items:center;gap:3px}.rt small img{width:16px;height:16px;image-rendering:pixelated}
@@ -497,7 +498,7 @@ const count=id=>inv.reduce((a,s)=>a+(s&&s.id===id?s.n:0),0);
 function removeItem(id,n){for(let i=35;i>=0&&n>0;i--){const s=inv[i];if(s&&s.id===id){const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)inv[i]=null}}hudDirty=true}
 function stations(){const st={t:false,f:false};if(!P)return st;const px0=Math.floor(P.x+.3),py0=Math.floor(P.y+.9);
  for(let y=py0-4;y<=py0+4;y++)for(let x=px0-4;x<=px0+4;x++){const t=getTile(x,y);if(t===TABLE)st.t=true;else if(t===FURNACE)st.f=true}return st}
-const canCraft=(r,st)=>(!r[3]||st[r[3]])&&r[2].every(([id,n])=>count(id)>=n);
+const maxCraft=r=>Math.min(64,...r[2].map(([id,n])=>Math.floor(count(id)/n)));const canCraft=(r,st)=>(!r[3]||st[r[3]])&&r[2].every(([id,n])=>count(id)>=n);
 function craft(i,all){const r=R[i],st=stations();let made=0;
  do{if(!canCraft(r,st))break;r[2].forEach(([id,n])=>removeItem(id,n));const left=addItem(r[0],r[1]);if(left)dropItem(r[0],left,P.x+.3,P.y+.5);made++}while(all&&made<64);
  if(made){sfx.craft();renderInv()}else toast(r[3]&&!st[r[3]]?`Necesitas ${r[3]==='t'?'una mesa de trabajo':'un horno'} cerca`:'Te faltan materiales')}
@@ -772,10 +773,10 @@ function renderInv(){if(chestOpen&&chests[chestOpen]){let c='';chests[chestOpen]
  if(chestOpen||crea()){if(crea()&&!chestOpen){$('#ctabs').innerHTML=CTABS.map(([k,n])=>`<button data-ct="${k}" class="${k===ctab?'on':''}">${n}</button>`).join('');
    $('#cgrid').innerHTML=ALLITEMS.filter(id=>ctab==='all'||catOf(id)===ctab).map(id=>`<div class="slot" data-k="${id}" title="${D[id].n}"><img src="${ICON[id]}" alt="${D[id].n}"></div>`).join('')}
   $('#held').innerHTML=held?slotHTML(held,''):'';showInfo(held||infoItem);return}
- const st=stations();$('#stations').textContent='Cerca: '+([st.t&&'mesa de trabajo',st.f&&'horno'].filter(Boolean).join(' y ')||'nada (algunas recetas necesitan mesa u horno)')+' · Mayús+clic fabrica todo lo posible';
+ const st=stations();$('#stations').textContent='Cerca: '+([st.t&&'mesa de trabajo',st.f&&'horno'].filter(Boolean).join(' y ')||'nada (algunas recetas necesitan mesa u horno)')
  $('#rtabs').innerHTML=RTABS.map(([k,n])=>`<button data-t="${k}" class="${k===rtab?'on':''}">${n}</button>`).join('');
  const rows=R.map((r,i)=>({r,i,ok:canCraft(r,st),so:!r[3]||st[r[3]]})).filter(o=>rtab==='all'||(rtab==='ok'?o.ok:catOf(o.r[0])===rtab)).sort((a,b)=>(b.ok-a.ok)||(b.so-a.so)||(a.i-b.i));
- $('#recipes').innerHTML=(rows.length?'':'<p class="empty">Nada que mostrar aquí todavía. Consigue más materiales o acércate a una mesa u horno.</p>')+rows.map(({r,i,ok,so})=>`<button class="rc${ok?' ok':''}" data-r="${i}"><span class="slot"><img src="${ICON[r[0]]}" alt="">${r[1]>1?`<span class="n">${r[1]}</span>`:''}</span><span class="rt"><b>${D[r[0]].n}</b><small>${r[2].map(([id,n])=>`<span class="${count(id)>=n?'':'miss'}"><img src="${ICON[id]}" alt="">${n} ${D[id].n}</span>`).join('')}${r[3]&&!so?`<em>Necesita ${r[3]==='t'?'mesa de trabajo':'horno'} cerca</em>`:''}</small></span></button>`).join('');
+ $('#recipes').innerHTML=(rows.length?'':'<p class="empty">Nada que mostrar aquí todavía. Consigue más materiales o acércate a una mesa u horno.</p>')+rows.map(({r,i,ok,so})=>`<div class="rc${ok?' ok':''}"><span class="slot"><img src="${ICON[r[0]]}" alt="">${r[1]>1?`<span class="n">${r[1]}</span>`:''}</span><span class="rt"><b>${D[r[0]].n}</b><small>${r[2].map(([id,n])=>`<span class="${count(id)>=n?'':'miss'}"><img src="${ICON[id]}" alt="">${n} ${D[id].n}</span>`).join('')}${r[3]&&!so?`<em>Necesita ${r[3]==='t'?'mesa de trabajo':'horno'} cerca</em>`:''}</small></span><span class="rbtns"><button type="button" data-craft="${i}"${ok?'':' disabled'}>Crear</button>${ok&&maxCraft(r)>1?`<button type="button" class="all" data-craftall="${i}">Todo (×${maxCraft(r)})</button>`:''}</span></div>`).join('');
  $('#held').innerHTML=held?slotHTML(held,''):'';showInfo(held||infoItem)}
 function openInv(key){if(state!=='play')return;invOpen=true;chestOpen=typeof key==='string'?key:null;if(chestOpen&&!chests[chestOpen])chests[chestOpen]=new Array(27).fill(null);mouseL=rightHeld=false;
  $('#craftBox').classList.toggle('hidden',!!chestOpen||crea());$('#creaBox').classList.toggle('hidden',!!chestOpen||!crea());$('#chestBox').classList.toggle('hidden',!chestOpen);$('#inv').classList.remove('hidden');if(chestOpen)beep(180,.12,'triangle',.05,80);renderInv()}
@@ -863,8 +864,9 @@ $('#inv').addEventListener('pointerdown',e=>{moveHeld(e);const s=e.target.closes
   const it={id,n:d.max};if(d.dur)it.d=d.dur;infoItem=it;if(e.shiftKey){addItem(id,d.max,d.dur);renderInv();return}held=it;dragSrc='k'+id;renderInv();return}
  const ct=e.target.closest('[data-ct]');if(ct){e.preventDefault();ctab=ct.dataset.ct;renderInv();return}
  const t=e.target.closest('[data-t]');if(t){e.preventDefault();rtab=t.dataset.t;renderInv();return}
- const r=e.target.closest('[data-r]');if(r){e.preventDefault();craft(+r.dataset.r,e.shiftKey);return}if(e.target.id==='inv'||e.target.id==='invx')closeInv()});
+ if(e.target.closest('[data-craft],[data-craftall]'))return;if(e.target.id==='inv'||e.target.id==='invx')closeInv()});
 $('#inv').addEventListener('contextmenu',e=>e.preventDefault());
+$('#recipes').addEventListener('click',e=>{const b=e.target.closest('[data-craft],[data-craftall]');if(!b||b.disabled)return;const all=b.dataset.craftall!==undefined;craft(+(all?b.dataset.craftall:b.dataset.craft),all||e.shiftKey)});
 addEventListener('pointerup',e=>{if(!invOpen||!dragSrc){dragSrc=null;return}const src=dragSrc;dragSrc=null;
  const tgt=document.elementFromPoint(e.clientX,e.clientY),el=tgt?.closest('#inv [data-i],#inv [data-c]');if(held&&crea()&&src[0]!=='k'&&tgt?.closest('#cgrid')){held=null;renderInv();return}if(held&&el&&slotKey(el)!==src){const arr=slotArr(el);if(arr)slotClick(arr,slotIdx(el),false,false)}else renderInv()});
 $('#inv').addEventListener('pointerover',e=>{const s=e.target.closest('[data-i],[data-c]');if(s){hoverSlot=s;if(!held&&e.pointerType==='mouse'){const a=slotArr(s);showInfo(a&&a[slotIdx(s)])}}});
